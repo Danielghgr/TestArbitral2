@@ -31,12 +31,19 @@ function LoginForm() {
 
   const [nick, setNick] = useState("");
   const [password, setPassword] = useState("");
+  const [aceptado, setAceptado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    if (!aceptado) {
+      setError("Debes aceptar las condiciones de uso para poder entrar.");
+      return;
+    }
+
     setLoading(true);
 
     const supabase = createClient();
@@ -111,9 +118,24 @@ function LoginForm() {
           />
         </div>
 
+        <label className="flex items-start gap-2.5 text-xs text-muted leading-relaxed cursor-pointer">
+          <input
+            type="checkbox"
+            required
+            checked={aceptado}
+            onChange={(e) => setAceptado(e.target.checked)}
+            className="mt-0.5 w-4 h-4 accent-accent shrink-0"
+            suppressHydrationWarning
+          />
+          <span>
+            Acepto el uso de la aplicación para la realización de test y el seguimiento técnico y
+            formativo durante la temporada 2026/2027.
+          </span>
+        </label>
+
         {error && <p className="text-bad text-sm">{error}</p>}
 
-        <button type="submit" className="btn-primary" disabled={loading}>
+        <button type="submit" className="btn-primary" disabled={loading || !aceptado}>
           {loading ? "Entrando..." : "Entrar"}
         </button>
       </form>
