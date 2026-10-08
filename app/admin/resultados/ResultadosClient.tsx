@@ -184,6 +184,7 @@ export default function ResultadosClient({
               <th>Periodo</th>
               <th>Nota</th>
               <th>Fecha</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
@@ -198,6 +199,14 @@ export default function ResultadosClient({
                     {f.puntuacion}/{f.total} ({pct}%)
                   </td>
                   <td>{new Date(f.fecha).toLocaleString("es-ES")}</td>
+                  <td>
+                    <a
+                      href={`/admin/resultados/${f.id}`}
+                      className="btn-secondary !w-auto px-3 py-1 text-xs inline-block"
+                    >
+                      Ver detalle
+                    </a>
+                  </td>
                 </tr>
               );
             })}
