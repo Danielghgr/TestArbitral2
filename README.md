@@ -106,6 +106,31 @@ Solo el admin puede gestionarlos, desde `/admin/periodos`:
 - Cada árbitro solo puede hacer **un intento** por periodo — está bloqueado tanto en la interfaz como en la propia base de datos, así que no hay forma de saltárselo aunque se manipule la app desde el navegador.
 - El número de preguntas del test oficial es fijo (25), configurado en el código (`app/api/test/preguntas/route.ts`), no desde la interfaz.
 
+### Apertura automática cada mes (día 1 al 15)
+
+No hace falta que entres a crear el periodo a mano cada mes: hay un workflow de GitHub Actions (`.github/workflows/abrir-periodo-mensual.yml`) que prepara el periodo del mes siguiente (llamado con el mes y año, ej. "Marzo 2027"), del día 1 al día 15.
+
+**Cómo funciona, y por qué es fiable:**
+
+- El test oficial no se "abre" ejecutando nada el día 1: se abre **por fechas** (la app comprueba si hoy está entre el inicio y el fin del periodo). Por eso basta con que el periodo **exista** antes del día 1; crearlo con antelación no lo abre antes de tiempo.
+- GitHub no garantiza la hora exacta de los workflows programados y a veces los retrasa varias horas. Para no depender de una única ejecución, el workflow se lanza los **días 26, 27 y 28** de cada mes (existen en todos los meses) y, como red de seguridad, también el **día 1**. Con que se ejecute una sola de esas cuatro veces, el periodo queda creado.
+- Es seguro ejecutarlo varias veces: si ya existe un periodo que empiece ese mes (automático o creado por ti con otras fechas), no crea otro. Así que si prefieres un rango distinto un mes concreto (por ejemplo, del 1 al 10), créalo tú mismo desde `/admin/periodos` y el automático lo respetará.
+- Lo verás aparecer en `/admin/periodos` ya desde el día 26-28 (como "Programado / cerrado"), así que puedes comprobar con días de margen que el del mes siguiente está listo.
+- Si prefieres que un periodo no se vuelva a crear, no lo borres: **desactívalo** desde `/admin/periodos`. Mientras exista la fila, el automático no crea otro para ese mes.
+
+Para activarlo hace falta configurar dos cosas, una vez:
+
+1. **En Vercel** (Settings → Environment Variables), añade una variable `CRON_SECRET` con un texto largo e inventado por ti (a modo de contraseña técnica), marcada para Production. Haz un redeploy después de añadirla.
+2. **En GitHub** (Settings → Secrets and variables → Actions), añade dos secrets:
+   - `APP_URL` — la URL de tu app en Vercel, sin barra al final (ej. `https://tu-proyecto.vercel.app`).
+   - `CRON_SECRET` — el mismo valor exacto que pusiste en Vercel.
+
+A partir de ahí, funciona solo. Si quieres forzarlo manualmente (por ejemplo para probarlo, o si un mes fallara), ve a la pestaña "Actions" de GitHub, entra en "Abrir periodo mensual" y pulsa "Run workflow". Cada ejecución comprueba el mes actual y el siguiente.
+
+Si en algún momento quieres cambiar el rango de fechas (por ejemplo, del 1 al 10 en vez de al 15), edita la línea `fin` en `app/api/cron/crear-periodo/route.ts`.
+
+**Detalle de horario:** la app compara fechas en hora UTC, así que el test se abre y se cierra sobre la 01:00 (invierno) o las 02:00 (verano) de la madrugada, hora de la península, y no justo a las 00:00.
+
 ---
 
 ## 5. Resultados

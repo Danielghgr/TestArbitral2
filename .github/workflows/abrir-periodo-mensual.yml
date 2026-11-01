@@ -1,20 +1,29 @@
 name: Abrir periodo mensual
 
-# Se ejecuta el día 1 de cada mes a las 06:00 UTC. También se puede lanzar
-# a mano desde la pestaña "Actions" de GitHub, por si un mes falla o hace
-# falta forzarlo.
+# GitHub no garantiza la hora exacta de los workflows programados (puede
+# retrasarlos varias horas), así que en vez de depender de una única ejecución
+# el día 1, este workflow se lanza los días 26, 27 y 28 de cada mes (existen
+# en todos los meses) para dejar creado el periodo del mes siguiente con
+# margen de sobra, y otra vez el día 1 como red de seguridad.
+#
+# Es seguro ejecutarlo varias veces: si el periodo ya existe, no crea otro.
+# Tampoco abre nada antes de tiempo: el test se abre por fechas, así que el
+# periodo solo está disponible para los árbitros desde su fecha de inicio.
+#
+# También se puede lanzar a mano desde la pestaña "Actions" de GitHub.
 on:
   schedule:
-    - cron: "0 6 1 * *"
+    - cron: "0 6 26-28,1 * *"
   workflow_dispatch:
 
 jobs:
   crear-periodo:
     runs-on: ubuntu-latest
     steps:
-      - name: Llamar al endpoint que abre el periodo
+      - name: Llamar al endpoint que prepara los periodos
         run: |
           curl -sf -X POST "${{ secrets.APP_URL }}/api/cron/crear-periodo" \
             -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json"
-          echo "Periodo mensual comprobado/creado correctamente."
+          echo ""
+          echo "Periodos del mes actual y del siguiente comprobados/creados correctamente."

@@ -3,9 +3,40 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 // Este endpoint lo llama únicamente el workflow programado de GitHub Actions
 // (no lo usa nadie desde la interfaz), por eso se protege con un secreto en
-// vez de con una sesión de usuario. Crea el periodo del mes actual, del día
-// 1 al día 15, y no hace nada si ya existiera uno igual (para que ejecutarlo
-// dos veces por error no duplique periodos).
+// vez de con una sesión de usuario.
+//
+// Asegura que existen los periodos del mes ACTUAL y del mes SIGUIENTE (del día
+// 1 al día 15). Como el test oficial se abre por fechas (la app comprueba si
+// hoy está entre el inicio y el fin), crear el periodo del mes siguiente con
+// unos días de antelación no lo abre antes de tiempo: simplemente deja todo
+// preparado para el día 1. Es idempotente: si ya hay algún periodo que
+// empiece en ese mes (automático o creado a mano, con otras fechas), no crea
+// otro, así que se puede ejecutar varias veces sin duplicar nada.
+
+const MESES = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+];
+
+function primeroDeMes(anio: number, mes0: number): string {
+  // Date.UTC normaliza solo los desbordes (mes 12 -> enero del año siguiente)
+  const d = new Date(Date.UTC(anio, mes0, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-01`;
+}
+
+function datosPeriodo(anio: number, mes0: number) {
+  const d = new Date(Date.UTC(anio, mes0, 1));
+  const a = d.getUTCFullYear();
+  const m = d.getUTCMonth();
+  const mm = String(m + 1).padStart(2, "0");
+  return {
+    nombre: `${MESES[m]} ${a}`,
+    inicio: `${a}-${mm}-01`,
+    fin: `${a}-${mm}-15`,
+    primeroSiguiente: primeroDeMes(a, m + 1)
+  };
+}
+
 export async function POST(request: Request) {
   const secret = request.headers.get("x-cron-secret");
   if (!process.env.CRON_SECRET || secret !== process.env.CRON_SECRET) {
@@ -13,42 +44,43 @@ export async function POST(request: Request) {
   }
 
   const hoy = new Date();
-  const anio = hoy.getFullYear();
-  const mes = hoy.getMonth() + 1; // 1-12
-  const mesStr = String(mes).padStart(2, "0");
-
-  const fechaInicio = `${anio}-${mesStr}-01`;
-  const fechaFin = `${anio}-${mesStr}-15`;
-
-  const nombresMes = [
-    "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-    "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
-  ];
-  const nombre = `${nombresMes[mes - 1]} ${anio}`;
+  const anio = hoy.getUTCFullYear();
+  const mes0 = hoy.getUTCMonth();
 
   const adminClient = createAdminClient();
+  const resultados: { periodo: string; creado: boolean }[] = [];
 
-  // Evita duplicados: si ya existe un periodo con esas mismas fechas, no crea otro.
-  const { data: existente } = await adminClient
-    .from("periodos")
-    .select("id")
-    .eq("fecha_inicio", fechaInicio)
-    .eq("fecha_fin", fechaFin)
-    .maybeSingle();
+  // Mes actual (por si algún mes no llegó a crearse con antelación) y mes siguiente.
+  for (const objetivo of [datosPeriodo(anio, mes0), datosPeriodo(anio, mes0 + 1)]) {
+    // ¿Hay ya algún periodo que empiece en ese mes?
+    const { data: existente, error: errorConsulta } = await adminClient
+      .from("periodos")
+      .select("id")
+      .gte("fecha_inicio", objetivo.inicio)
+      .lt("fecha_inicio", objetivo.primeroSiguiente)
+      .limit(1);
 
-  if (existente) {
-    return NextResponse.json({ ok: true, creado: false, mensaje: "El periodo ya existía." });
+    if (errorConsulta) {
+      return NextResponse.json({ error: errorConsulta.message, resultados }, { status: 500 });
+    }
+
+    if (existente && existente.length > 0) {
+      resultados.push({ periodo: objetivo.nombre, creado: false });
+      continue;
+    }
+
+    const { error } = await adminClient.from("periodos").insert({
+      nombre: objetivo.nombre,
+      fecha_inicio: objetivo.inicio,
+      fecha_fin: objetivo.fin,
+      activo: true
+    });
+
+    if (error) {
+      return NextResponse.json({ error: error.message, resultados }, { status: 500 });
+    }
+    resultados.push({ periodo: objetivo.nombre, creado: true });
   }
 
-  const { data, error } = await adminClient
-    .from("periodos")
-    .insert({ nombre, fecha_inicio: fechaInicio, fecha_fin: fechaFin, activo: true })
-    .select()
-    .single();
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-
-  return NextResponse.json({ ok: true, creado: true, periodo: data });
+  return NextResponse.json({ ok: true, resultados });
 }
