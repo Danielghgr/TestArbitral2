@@ -92,6 +92,29 @@ export default function UsuariosClient({ usuariosIniciales }: { usuariosIniciale
     });
   }
 
+  // --- Resetear contraseña (siempre a "cambiar123") ---
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+
+  async function resetearPassword(u: Usuario) {
+    if (!window.confirm(`¿Restablecer la contraseña de «${u.nick}» a «cambiar123»?`)) return;
+    setAviso(null);
+    try {
+      const res = await fetch("/api/admin/usuarios/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: u.id })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "No se pudo restablecer la contraseña");
+      setAviso({
+        ok: true,
+        texto: `La contraseña de ${u.nick} es ahora «cambiar123». Dile que la cambie al entrar (arriba a la derecha, «Cambiar contraseña»).`
+      });
+    } catch (e: any) {
+      setAviso({ ok: false, texto: e.message });
+    }
+  }
+
   async function cambiarRol(u: Usuario, nuevoRol: string) {
     setUsuarios((prev) => prev.map((x) => (x.id === u.id ? { ...x, rol: nuevoRol } : x)));
     await fetch("/api/admin/usuarios", {
@@ -311,6 +334,9 @@ export default function UsuariosClient({ usuariosIniciales }: { usuariosIniciale
 
       <div className="card overflow-x-auto">
         <h2 className="font-bold mb-4">Usuarios ({usuarios.length})</h2>
+        {aviso && (
+          <p className={`text-sm mb-4 ${aviso.ok ? "text-good" : "text-bad"}`}>{aviso.texto}</p>
+        )}
         <table className="admin-table">
           <thead>
             <tr>
@@ -358,9 +384,20 @@ export default function UsuariosClient({ usuariosIniciales }: { usuariosIniciale
                   </span>
                 </td>
                 <td>
-                  <button className="btn-secondary !w-auto px-3 py-1 text-xs" onClick={() => toggleActivo(u)}>
-                    {u.activo ? "Dar de baja" : "Reactivar"}
-                  </button>
+                  <div className="flex gap-2">
+                    <button
+                      className="btn-secondary !w-auto px-3 py-1 text-xs whitespace-nowrap"
+                      onClick={() => resetearPassword(u)}
+                    >
+                      Resetear contraseña
+                    </button>
+                    <button
+                      className="btn-secondary !w-auto px-3 py-1 text-xs whitespace-nowrap"
+                      onClick={() => toggleActivo(u)}
+                    >
+                      {u.activo ? "Dar de baja" : "Reactivar"}
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
