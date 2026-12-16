@@ -21,27 +21,34 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       <AccountMenu mostrarMisResultados={false} />
       <header className="mb-6">
         <h1 className="text-xl font-bold mb-3">
-          {esAdmin ? "Panel de administración" : "Resultados"}
+          {esAdmin ? "Panel de administración" : "Panel de responsable"}
         </h1>
-        {esAdmin && (
-          <nav className="flex flex-wrap gap-2 text-sm">
-            <a href="/admin" className="btn-secondary !w-auto px-4">
-              Resumen
-            </a>
-            <a href="/admin/usuarios" className="btn-secondary !w-auto px-4">
-              Usuarios
-            </a>
-            <a href="/admin/periodos" className="btn-secondary !w-auto px-4">
-              Periodos
-            </a>
-            <a href="/admin/resultados" className="btn-secondary !w-auto px-4">
-              Resultados
-            </a>
+        <nav className="flex flex-wrap gap-2 text-sm">
+          {esAdmin && (
+            <>
+              <a href="/admin" className="btn-secondary !w-auto px-4">
+                Resumen
+              </a>
+              <a href="/admin/usuarios" className="btn-secondary !w-auto px-4">
+                Usuarios
+              </a>
+              <a href="/admin/periodos" className="btn-secondary !w-auto px-4">
+                Periodos
+              </a>
+            </>
+          )}
+          <a href="/admin/resultados" className="btn-secondary !w-auto px-4">
+            Resultados
+          </a>
+          <a href="/admin/actividades" className="btn-secondary !w-auto px-4">
+            Registro actividades
+          </a>
+          {esAdmin && (
             <a href="/admin/practica" className="btn-secondary !w-auto px-4">
               Uso de práctica
             </a>
-          </nav>
-        )}
+          )}
+        </nav>
       </header>
       {children}
     </div>

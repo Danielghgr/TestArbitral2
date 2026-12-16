@@ -41,7 +41,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // Comprobación de rol para /admin: admin entra en todo, responsable solo
-  // en /admin/resultados, y cualquier otro rol no entra (el layout de /admin
+  // en /admin/resultados y /admin/actividades, y cualquier otro rol no entra (el layout de /admin
   // vuelve a comprobarlo por si acaso, pero así evitamos un "flash" de contenido).
   if (path.startsWith("/admin") && user) {
     const { data: profile } = await supabase
@@ -53,7 +53,7 @@ export async function middleware(request: NextRequest) {
     if (profile?.rol === "admin") {
       // acceso completo
     } else if (profile?.rol === "responsable") {
-      if (!path.startsWith("/admin/resultados")) {
+      if (!path.startsWith("/admin/resultados") && !path.startsWith("/admin/actividades")) {
         const url = request.nextUrl.clone();
         url.pathname = "/admin/resultados";
         return NextResponse.redirect(url);

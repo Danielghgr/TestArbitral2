@@ -24,11 +24,13 @@ Hay tres roles, además de cualquiera que no tenga cuenta (visitante anónimo):
 | Cambiar la categoría o el rol de un usuario | ❌ | ❌ | ❌ | ✅ |
 | Abrir / cerrar periodos de test | ❌ | ❌ | ❌ | ✅ |
 | Ver estadísticas de uso del modo práctica | ❌ | ❌ | ❌ | ✅ |
+| Enviar, modificar y borrar partes de actividades («Registro actividades») | ❌ | ❌ | ✅ (los de su grupo) | ❌ |
+| Ver todos los partes y las horas por técnico y mes | ❌ | ❌ | ❌ | ✅ |
 
 **Detalle de cada rol:**
 
 - **Árbitro** (rol `usuario` en la base de datos): es el rol por defecto de cualquier usuario que se dé de alta. Solo ve el test oficial, su propio historial y su cuenta. Al iniciar sesión entra directo en `/test`.
-- **Responsable**: pensado para alguien que solo necesita **consultar** resultados (por ejemplo, un coordinador), sin poder tocar usuarios ni periodos. Al iniciar sesión entra directo en la pantalla de resultados, y si intenta entrar a cualquier otra URL del panel de admin (usuarios, periodos...) escribiéndola a mano, se le redirige de vuelta — está bloqueado también a nivel de base de datos, no es solo que no vea el botón.
+- **Responsable**: pensado para alguien que solo necesita **consultar** resultados (por ejemplo, un coordinador), sin poder tocar usuarios ni periodos. Además de los resultados, tiene la pantalla «Registro actividades» (ver apartado 6). Al iniciar sesión entra directo en la pantalla de resultados, y si intenta entrar a cualquier otra URL del panel de admin (usuarios, periodos...) escribiéndola a mano, se le redirige de vuelta — está bloqueado también a nivel de base de datos, no es solo que no vea el botón.
 - **Admin**: acceso total al panel. Al iniciar sesión entra en `/admin`, con las 5 pestañas: Resumen, Usuarios, Periodos, Resultados y Uso de práctica.
 
 ---
@@ -54,6 +56,8 @@ Todo se hace desde el panel, sin tocar Supabase directamente:
 3. Sube el archivo con el selector de archivo. Se crean uno a uno automáticamente, y al terminar se muestra una tabla con el resultado fila por fila (creado correctamente, o el motivo del fallo — por ejemplo un NICK duplicado).
 
 No hace falta terminal ni Node para esto — todo ocurre en el navegador.
+
+**Para resetear la contraseña de alguien que la ha olvidado**, pulsa el botón **"Resetear contraseña"** de su fila en `/admin/usuarios` y confirma. La contraseña pasa a ser siempre `cambiar123` y el cambio es inmediato. Pásasela a esa persona y pídele que la cambie al entrar (arriba a la derecha, "Cambiar contraseña"), porque `cambiar123` la conocéis todos y no debe dejarse como contraseña definitiva. La contraseña por defecto está fijada en el servidor (`app/api/admin/usuarios/reset-password/route.ts`, constante `PASSWORD_POR_DEFECTO`), así que si algún día quieres otra, se cambia ahí.
 
 **Para que alguien cambie su propia contraseña** más adelante, no hace falta que el admin intervenga: cualquier usuario puede hacerlo él mismo desde "Cambiar contraseña" (arriba a la derecha, una vez logueado) → `/cuenta`.
 
@@ -144,19 +148,49 @@ Cada árbitro, además, puede ver su propio historial (solo el suyo) en `/mis-re
 
 ---
 
-## 6. Uso de práctica
+## 6. Registro de actividades
+
+Los responsables envían partes de las actividades que se realizan con los técnicos (formaciones, sesiones, etc.), y el administrador ve el total.
+
+**Responsable** (pestaña «Registro actividades»). El formulario tiene estos campos:
+
+| Campo | Cómo se rellena |
+|---|---|
+| RESPONSABLE | No se rellena: es el responsable que envía el parte. |
+| GRUPO | No se rellena: es la **categoría del responsable** (la que le pone el admin en `/admin/usuarios`). |
+| TÉCNICO(S) | Texto libre: se escribe el nombre (ej. `ASPA`) y se pulsa **Añadir**; los añadidos aparecen al lado, con una × para quitarlos. Hace falta al menos uno. **No tienen que ser usuarios de la aplicación**. Se guardan siempre **en mayúsculas** y sin espacios de más (`  pedro  lópez ` se guarda como `PEDRO LÓPEZ`), y no se repiten. |
+| Nº DE HORAS | Desplegable de 0,5 en 0,5 hasta 12. |
+| FECHA | Fecha de la actividad. |
+| NÚMERO DE ASISTENTES | Texto libre. |
+| LUGAR | Texto libre. |
+| COMENTARIO / OBSERVACIONES | Opcional, texto libre. |
+
+Debajo del formulario aparecen **los partes de todo su grupo** (también los enviados por otros responsables de la misma categoría), y puede **modificar o borrar cualquiera** con los botones «Modificar» y «Borrar». El responsable original y el grupo no cambian al modificar; solo queda anotado quién lo modificó y cuándo. **Borrar pide confirmación y es definitivo**: no se puede deshacer, y lo puede hacer cualquier responsable del grupo, aunque no sea quien envió el parte.
+
+Un responsable sin categoría asignada no puede enviar partes (la pantalla se lo indica): hay que ponerle una categoría en `/admin/usuarios`.
+
+**Administrador** (pestaña «Registro actividades»). Ve dos cosas:
+
+- **Horas por técnico y mes:** una fila por técnico, una columna por mes y el total. Cada técnico suma las **horas completas** de cada parte en el que aparece (un parte de 2 h con 3 técnicos suma 2 h a cada uno). La última fila suma las columnas. Como los técnicos son texto libre, **cada nombre escrito de forma distinta cuenta como una persona distinta** (`JOSÉ` y `JOSE`, o `ASPA` y `ASPA R.`, salen en filas separadas); conviene que los responsables los escriban siempre igual.
+- **Lista de todos los partes** de todos los grupos. El administrador solo consulta: no envía, modifica ni borra partes.
+
+**Base de datos:** tabla `actividades` (definida en `supabase/schema.sql`; si la base de datos ya existía, basta con ejecutar `supabase/migracion_actividades.sql`). Los responsables y el administrador solo pueden **leer** la tabla desde el navegador (cada responsable, únicamente los partes de su grupo); crear, modificar y borrar partes pasa siempre por el servidor de la aplicación (`app/api/actividades/**`), que comprueba el rol y el grupo de quien lo envía.
+
+---
+
+## 7. Uso de práctica
 
 En `/admin/practica` (solo admin) se ve cuántas veces se ha usado el modo práctica, agrupado por día. No se guarda quién lo hizo ni qué nota sacó — es un contador totalmente anónimo, solo de uso.
 
 ---
 
-## 7. Mantenimiento: que Supabase no se pause
+## 8. Mantenimiento: que Supabase no se pause
 
 El proyecto de Supabase gratuito se pausa automáticamente si pasan 7 días sin ninguna petición a la base de datos. Como el uso de esta app es mensual (por los periodos), hay un workflow de GitHub Actions (`.github/workflows/keep-alive.yml`) que hace una petición de lectura cada 3 días para evitarlo. No requiere que hagas nada una vez configurado — solo asegúrate de que los secrets `SUPABASE_URL` y `SUPABASE_ANON_KEY` están añadidos en el repositorio (GitHub → Settings → Secrets and variables → Actions).
 
 ---
 
-## 8. Desplegar desde cero (referencia)
+## 9. Desplegar desde cero (referencia)
 
 Si algún día necesitas montar el proyecto en un Supabase/Vercel nuevos:
 
@@ -168,7 +202,7 @@ Si algún día necesitas montar el proyecto en un Supabase/Vercel nuevos:
    A partir de ahí, entra en `/login` con NICK `admin` y esa contraseña, y ya puedes gestionar todo (incluidos más admins/responsables) desde el propio panel, sin volver a tocar SQL.
 3. **Preguntas:** importa tu Excel con `scripts/importar-preguntas.mjs` (ver sección 3).
 4. **Vercel:** conecta el repo de GitHub, añade las 3 variables de entorno de Supabase en Settings → Environment Variables (marca "Production" en las tres), y despliega. Framework Preset debe detectarse solo como "Next.js".
-5. **Keep-alive:** añade los secrets de GitHub Actions (sección 7) para que Supabase no se pause.
+5. **Keep-alive:** añade los secrets de GitHub Actions (sección 8) para que Supabase no se pause.
 
 Cada `git push` a `main` despliega automáticamente en Vercel.
 
