@@ -19,10 +19,20 @@ export type Actividad = {
 export const MAX_LARGO_NOMBRE_TECNICO = 60;
 
 // Los técnicos son texto libre, siempre en mayúsculas y sin espacios de más:
-// "  pedro   lópez " -> "PEDRO LÓPEZ". Así "Aspa", "aspa" y "ASPA" cuentan como
+// Mayúsculas y sin tildes (se conserva la Ñ): "josé" -> "JOSE", "muñoz" -> "MUÑOZ"
+export function mayusculasSinTildes(texto: string): string {
+  return texto
+    .toUpperCase()
+    .replace(/Ñ/g, "\u0001")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\u0001/g, "Ñ");
+}
+
+// "  pedro   lópez " -> "PEDRO LOPEZ". Así "Aspa", "aspa" y "ASPA" cuentan como
 // la misma persona en la tabla de horas.
 export function normalizarNombreTecnico(texto: string): string {
-  return texto.replace(/\s+/g, " ").trim().toUpperCase();
+  return mayusculasSinTildes(texto.replace(/\s+/g, " ").trim());
 }
 
 // Más reciente primero: por fecha del parte y, a igualdad, por momento de envío

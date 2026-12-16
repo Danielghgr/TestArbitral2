@@ -7,6 +7,7 @@ import {
   formatoFecha,
   formatoFechaHora,
   ordenarActividades,
+  mayusculasSinTildes,
   normalizarNombreTecnico,
   MAX_LARGO_NOMBRE_TECNICO,
   type Actividad
@@ -198,7 +199,7 @@ export default function ResponsableActividadesClient({
                 autoCapitalize="characters"
                 maxLength={MAX_LARGO_NOMBRE_TECNICO}
                 value={nickInput}
-                onChange={(e) => setNickInput(e.target.value.toUpperCase())}
+                onChange={(e) => setNickInput(mayusculasSinTildes(e.target.value))}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault(); // Enter añade el técnico, no envía el parte

@@ -158,7 +158,7 @@ Los responsables envían partes de las actividades que se realizan con los técn
 |---|---|
 | RESPONSABLE | No se rellena: es el responsable que envía el parte. |
 | GRUPO | No se rellena: es la **categoría del responsable** (la que le pone el admin en `/admin/usuarios`). |
-| TÉCNICO(S) | Texto libre: se escribe el nombre (ej. `ASPA`) y se pulsa **Añadir**; los añadidos aparecen al lado, con una × para quitarlos. Hace falta al menos uno. **No tienen que ser usuarios de la aplicación**. Se guardan siempre **en mayúsculas** y sin espacios de más (`  pedro  lópez ` se guarda como `PEDRO LÓPEZ`), y no se repiten. |
+| TÉCNICO(S) | Texto libre: se escribe el nombre (ej. `ASPA`) y se pulsa **Añadir**; los añadidos aparecen al lado, con una × para quitarlos. Hace falta al menos uno. **No tienen que ser usuarios de la aplicación**. Se guardan siempre **en mayúsculas y sin tildes** (la Ñ se conserva) y sin espacios de más (`  pedro  lópez ` se guarda como `PEDRO LOPEZ`), y no se repiten. |
 | Nº DE HORAS | Desplegable de 0,5 en 0,5 hasta 12. |
 | FECHA | Fecha de la actividad. |
 | NÚMERO DE ASISTENTES | Texto libre. |
