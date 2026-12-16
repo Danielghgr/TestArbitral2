@@ -6,6 +6,7 @@ import {
   ordenarActividades,
   type Actividad
 } from "@/lib/actividades";
+import ExportarHorasButton from "./ExportarHorasButton";
 
 export default function AdminActividades({ actividades }: { actividades: Actividad[] }) {
   const resumen = agregarHorasPorTecnico(actividades);
@@ -15,7 +16,17 @@ export default function AdminActividades({ actividades }: { actividades: Activid
     <div className="space-y-6">
       {/* ---------- HORAS POR TÉCNICO Y MES ---------- */}
       <div className="card overflow-x-auto">
-        <h2 className="font-bold mb-1">Horas por técnico y mes</h2>
+        <div className="flex items-center justify-between gap-3 flex-wrap mb-1">
+          <h2 className="font-bold">Horas por técnico y mes</h2>
+          {resumen.filas.length > 0 && (
+            <ExportarHorasButton
+              meses={resumen.meses}
+              filas={resumen.filas}
+              totalesMes={resumen.totalesMes}
+              totalGeneral={resumen.totalGeneral}
+            />
+          )}
+        </div>
         <p className="text-muted text-sm mb-4">
           Cada técnico suma las horas completas de cada parte en el que aparece.
         </p>
